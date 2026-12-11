@@ -123,6 +123,17 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+END_CALL_TOOL: dict[str, Any] = {
+    "name": "end_call",
+    "description": (
+        "Hang up, after the caller has what they need and has said goodbye or has nothing else. "
+        "Phone calls only."
+    ),
+    "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+}
+VOICE_TOOLS = TOOLS + [END_CALL_TOOL]
+
+
 @dataclass
 class HandoffRequest:
     reason: str
@@ -139,6 +150,9 @@ class ToolContext:
     booking: BookingProvider
     handoff: HandoffRequest | None = None
     events: list[str] = field(default_factory=list)  # human-readable audit of actions taken
+    # Voice only: whether the call can be transferred live to the front desk right now.
+    transfer_available: bool = False
+    end_call_requested: bool = False
 
 
 class ToolInputError(Exception):
@@ -264,10 +278,20 @@ def execute_tool(ctx: ToolContext, name: str, inp: dict) -> str:
             summary=str(inp.get("summary") or ""),
             urgent=bool(inp.get("urgent")),
         )
-        return json.dumps({
-            "handed_off": True,
-            "instruction": "Tell the patient a staff member will reply here shortly. Do not call more tools.",
-        })
+        if ctx.conversation.channel == "voice":
+            instruction = (
+                "Tell the caller, in one sentence, that you are connecting them to the front desk now."
+                if ctx.transfer_available
+                else "Tell the caller, in one sentence, that you have passed the message on and a staff "
+                "member will call them back on this number. Then say goodbye."
+            )
+        else:
+            instruction = "Tell the patient a staff member will reply here shortly. Do not call more tools."
+        return json.dumps({"handed_off": True, "instruction": instruction})
+
+    if name == "end_call":
+        ctx.end_call_requested = True
+        return json.dumps({"ok": True, "instruction": "Say a short goodbye. The call ends after you speak."})
 
     raise ToolInputError(f"Unknown tool {name}")
 

@@ -13,7 +13,7 @@ from app.channels.whatsapp import WhatsAppOutbox
 from app.config import get_settings
 from app.conversations import handle_staff_message
 from app.db import get_db
-from app.models import Appointment, Availability, Conversation, Doctor, MessageLog, Tenant
+from app.models import Appointment, Availability, Call, Conversation, Doctor, MessageLog, Tenant
 from app.timeutil import to_local, to_utc
 
 
@@ -37,6 +37,12 @@ class TenantIn(BaseModel):
     emergency_number: str = "108"
     whatsapp_phone_number_id: str | None = None
     whatsapp_access_token: str | None = None
+    whatsapp_confirmation_template: str | None = None
+    whatsapp_template_language: str = "en"
+    voice_numbers: list[str] = []
+    staff_phone: str | None = None
+    voice_speaker: str = "priya"
+    voice_greeting: str | None = None
 
 
 class TenantPatch(BaseModel):
@@ -48,6 +54,12 @@ class TenantPatch(BaseModel):
     emergency_number: str | None = None
     whatsapp_phone_number_id: str | None = None
     whatsapp_access_token: str | None = None
+    whatsapp_confirmation_template: str | None = None
+    whatsapp_template_language: str | None = None
+    voice_numbers: list[str] | None = None
+    staff_phone: str | None = None
+    voice_speaker: str | None = None
+    voice_greeting: str | None = None
     active: bool | None = None
 
 
@@ -90,6 +102,10 @@ def _tenant_out(t: Tenant) -> dict:
         "knowledge": t.knowledge, "staff_whatsapp": t.staff_whatsapp, "emergency_number": t.emergency_number,
         "whatsapp_phone_number_id": t.whatsapp_phone_number_id,
         "whatsapp_connected": bool(t.whatsapp_phone_number_id and t.whatsapp_access_token),
+        "whatsapp_confirmation_template": t.whatsapp_confirmation_template,
+        "whatsapp_template_language": t.whatsapp_template_language,
+        "voice_numbers": t.voice_numbers, "staff_phone": t.staff_phone,
+        "voice_speaker": t.voice_speaker, "voice_greeting": t.voice_greeting,
         "active": t.active,
     }
 
@@ -225,6 +241,20 @@ def list_conversations(tenant_id: int, status: str | None = None, db: Session = 
             "last_activity": to_local(c.last_activity_at, t.timezone).isoformat(),
         }
         for c in db.scalars(q.order_by(Conversation.last_activity_at.desc()).limit(200))
+    ]
+
+
+@router.get("/tenants/{tenant_id}/calls")
+def list_calls(tenant_id: int, db: Session = Depends(get_db)) -> list[dict]:
+    t = _get_tenant(db, tenant_id)
+    return [
+        {
+            "id": c.id, "conversation_id": c.conversation_id, "from_phone": c.from_phone, "to_number": c.to_number,
+            "outcome": c.outcome, "actions": c.actions, "language": c.language,
+            "started": to_local(c.started_at, t.timezone).isoformat(),
+            "duration_seconds": int((c.ended_at - c.started_at).total_seconds()) if c.ended_at else None,
+        }
+        for c in db.scalars(select(Call).where(Call.tenant_id == tenant_id).order_by(Call.id.desc()).limit(200))
     ]
 
 

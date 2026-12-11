@@ -71,6 +71,32 @@ class WhatsAppOutbox:
         self.http = http or httpx.Client(timeout=15)
 
     def send_text(self, to: str, text: str) -> None:
+        self._post({
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": to,
+            "type": "text",
+            "text": {"preview_url": False, "body": text[:4096]},
+        })
+
+    def send_template(self, to: str, template: str, language: str, body_params: list[str]) -> None:
+        """Send an approved template (works outside the 24-hour customer window)."""
+        self._post({
+            "messaging_product": "whatsapp",
+            "to": to,
+            "type": "template",
+            "template": {
+                "name": template,
+                "language": {"code": language},
+                "components": [{
+                    "type": "body",
+                    # Template parameters may not contain newlines or tabs.
+                    "parameters": [{"type": "text", "text": " ".join(p.split())[:1000]} for p in body_params],
+                }],
+            },
+        })
+
+    def _post(self, body: dict) -> None:
         s = get_settings()
         if not self.tenant.whatsapp_phone_number_id or not self.tenant.whatsapp_access_token:
             raise RuntimeError(f"Tenant {self.tenant.id} has no WhatsApp credentials")
@@ -78,13 +104,7 @@ class WhatsAppOutbox:
         resp = self.http.post(
             url,
             headers={"Authorization": f"Bearer {self.tenant.whatsapp_access_token}"},
-            json={
-                "messaging_product": "whatsapp",
-                "recipient_type": "individual",
-                "to": to,
-                "type": "text",
-                "text": {"preview_url": False, "body": text[:4096]},
-            },
+            json=body,
         )
         if resp.status_code >= 400:
             # 131047 = outside the 24h window; needs an approved template (milestone 1 follow-up).

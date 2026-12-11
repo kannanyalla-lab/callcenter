@@ -14,6 +14,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+voice = [
+    "livekit-agents>=1.9.2,<2",
+    "livekit-plugins-sarvam>=1.9.2,<2",
+    "livekit-plugins-anthropic>=1.9.2,<2",
+    "livekit-plugins-silero>=1.9.2,<2",
+]
 dev = ["pytest>=8"]
 
 [tool.pytest.ini_options]

@@ -91,6 +91,9 @@ def test_admin_setup_and_dev_chat(client, monkeypatch):
     assert r.status_code == 201
     t = r.json()
     assert "whatsapp_access_token" not in t and t["languages"] == ["ml", "en", "ta"]
+    r = client.patch(f"/admin/tenants/{t['id']}", headers=ADMIN, json={"voice_numbers": ["914712345678"], "staff_phone": "+914712000000"})
+    assert r.json()["voice_numbers"] == ["914712345678"] and r.json()["staff_phone"] == "+914712000000"
+    assert client.get(f"/admin/tenants/{t['id']}/calls", headers=ADMIN).json() == []
 
     r = client.post(f"/admin/tenants/{t['id']}/doctors", headers=ADMIN, json={
         "name": "Dr Ravi", "department": "Orthopaedics", "slot_minutes": 20,

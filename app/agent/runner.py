@@ -77,15 +77,18 @@ def _block_to_dict(block: Any) -> dict:
     return block.model_dump(mode="json", exclude_none=True)
 
 
-def _request_kwargs(tenant: Tenant, channel: str, messages: list[dict]) -> dict:
+def _request_kwargs(
+    tenant: Tenant, channel: str, messages: list[dict], *, model: str | None = None,
+    effort: str | None = None, tools: list[dict] | None = None,
+) -> dict:
     s = get_settings()
     kwargs: dict[str, Any] = {
-        "model": s.claude_model,
+        "model": model or s.claude_model,
         "max_tokens": s.claude_max_tokens,
         "system": build_system_prompt(tenant, channel),
-        "tools": TOOLS,
+        "tools": tools if tools is not None else TOOLS,
         "messages": messages,
-        "output_config": {"effort": s.claude_effort},
+        "output_config": {"effort": effort or s.claude_effort},
         # Caches system prompt + tools + earlier turns across the conversation.
         "cache_control": {"type": "ephemeral"},
     }

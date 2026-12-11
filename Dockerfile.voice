@@ -1,0 +1,6 @@
+FROM python:3.13-slim
+WORKDIR /srv
+COPY pyproject.toml ./
+COPY app ./app
+RUN pip install --no-cache-dir ".[voice]" && python -m app.voice.worker download-files
+CMD ["python", "-m", "app.voice.worker", "start"]
