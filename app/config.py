@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     # Opt in to server-side refusal fallbacks (supported on claude-opus-5-5).
     claude_fallbacks: bool = True
 
+    # Voice calls. Lower effort shortens the pause before the assistant starts speaking.
+    voice_claude_model: str = "claude-opus-5-5"
+    voice_claude_effort: str = "low"
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_mode: str = "codemix"  # handles Malayalam/Hindi mixed with English words
+    sarvam_tts_model: str = "bulbul:v3"
+    # LiveKit (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET) and SARVAM_API_KEY are read
+    # directly by their SDKs.
+
     # Meta WhatsApp Cloud API
     whatsapp_verify_token: str = "change-me"  # echoed back during webhook verification
     whatsapp_app_secret: str = ""  # signs webhook payloads (X-Hub-Signature-256)

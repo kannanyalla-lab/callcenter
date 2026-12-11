@@ -14,5 +14,13 @@ services:
       DATABASE_URL: postgresql+psycopg://callcenter:callcenter@db:5432/callcenter
     ports: ["8000:8000"]
     depends_on: [db]
+  voice:
+    build:
+      context: .
+      dockerfile: Dockerfile.voice
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://callcenter:callcenter@db:5432/callcenter
+    depends_on: [db]
 volumes:
   pgdata:

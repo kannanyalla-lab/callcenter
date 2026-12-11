@@ -43,6 +43,18 @@ class Tenant(Base):
     # WhatsApp Cloud API: phone_number_id identifies which clinic an inbound message is for.
     whatsapp_phone_number_id: Mapped[str | None] = mapped_column(String(40), unique=True)
     whatsapp_access_token: Mapped[str | None] = mapped_column(Text)
+    # Approved WhatsApp template used to confirm bookings made on a call (the caller usually
+    # hasn't messaged the clinic, so free-form text would not be delivered). One body
+    # parameter: the confirmation text. Empty = no confirmation.
+    whatsapp_confirmation_template: Mapped[str | None] = mapped_column(String(100))
+    whatsapp_template_language: Mapped[str] = mapped_column(String(10), default="en")
+    # Voice: the clinic's phone numbers (E.164 without +) that ring the assistant.
+    voice_numbers: Mapped[list] = mapped_column(JSON, default=list)
+    # Front-desk number calls are transferred to (E.164 with +, or a sip: URI).
+    staff_phone: Mapped[str | None] = mapped_column(String(100))
+    # Sarvam voice for this clinic, and an optional custom greeting (default is built in).
+    voice_speaker: Mapped[str] = mapped_column(String(40), default="priya")
+    voice_greeting: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -146,6 +158,26 @@ class Conversation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     patient: Mapped[Patient] = relationship()
+
+
+class Call(Base):
+    """One phone call. Its transcript lives in the message log of its conversation."""
+
+    __tablename__ = "calls"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), index=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), index=True)
+    direction: Mapped[str] = mapped_column(String(10), default="inbound")
+    from_phone: Mapped[str] = mapped_column(String(20))
+    to_number: Mapped[str] = mapped_column(String(20))
+    room: Mapped[str] = mapped_column(String(200))
+    language: Mapped[str | None] = mapped_column(String(10))  # last detected, BCP-47 e.g. ml-IN
+    # answered | transferred | message_taken | ended
+    outcome: Mapped[str] = mapped_column(String(20), default="answered")
+    actions: Mapped[list] = mapped_column(JSON, default=list)  # e.g. ["booked appointment 12"]
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class MessageLog(Base):
