@@ -1,0 +1,27 @@
+[project]
+name = "callcenter"
+version = "0.1.0"
+description = "AI receptionist platform for hospitals and clinics (WhatsApp, voice, email)"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.20,<3",
+    "fastapi>=0.167",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.1",
+    "pydantic-settings>=2.4",
+    "httpx>=0.27",
+    "psycopg[binary]>=3.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
